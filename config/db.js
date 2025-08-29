@@ -1,17 +1,39 @@
-const mongoose = require("mongoose");
+const { MongoClient } = require("mongodb");
+
+// Prefer standard env var name; fallback to legacy; default to local for dev
+const MONGO_URI =
+  process.env.MONGODB_URI ||
+  process.env.MONGO_URI ||
+  "mongodb://127.0.0.1:27017/roar";
+
+let db = null;
+let client = null;
 
 const connectDB = async () => {
   try {
-    const conn = await mongoose.connect(process.env.MONGO_URI, {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
-    });
+    client = new MongoClient(MONGO_URI);
+    await client.connect();
 
-    console.log(`MongoDB Connected: ${conn.connection.host}`);
+    const dbName = process.env.MONGODB_DB_NAME;
+    db = dbName ? client.db(dbName) : client.db();
+
+    console.log("MongoDB connected successfully");
+
+    await db.command({ ping: 1 });
+    console.log("Database connection test successful");
+
+    return db;
   } catch (error) {
-    console.error(`Error: ${error.message}`);
+    console.error(`MongoDB connection error: ${error.message}`);
     process.exit(1);
   }
 };
 
-module.exports = connectDB;
+const getDB = () => {
+  if (!db) {
+    throw new Error("Database not connected. Call connectDB() first.");
+  }
+  return db;
+};
+
+module.exports = { connectDB, getDB };

@@ -1,8 +1,8 @@
 const express = require("express");
 const dotenv = require("dotenv");
 const cors = require("cors");
-// We will create the connectDB file in the next step
-const connectDB = require("./config/db");
+// Updated to use native MongoDB driver
+const { connectDB } = require("./config/db");
 
 // Load env vars
 dotenv.config();

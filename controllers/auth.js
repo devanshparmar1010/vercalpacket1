@@ -1,4 +1,4 @@
-const User = require("../models/User");
+const User = require("../models/UserNative");
 
 // @desc    Register user
 // @route   POST /api/auth/register
@@ -7,7 +7,7 @@ exports.register = async (req, res, next) => {
   try {
     const { name, email, password } = req.body;
 
-    // Create user
+    // Create user using native MongoDB model
     const user = await User.create({
       name,
       email,
@@ -27,7 +27,7 @@ exports.login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
 
-    // Validate emil & password
+    // Validate email & password
     if (!email || !password) {
       return res.status(400).json({
         success: false,
@@ -35,8 +35,8 @@ exports.login = async (req, res, next) => {
       });
     }
 
-    // Check for user
-    const user = await User.findOne({ email }).select("+password");
+    // Check for user using native MongoDB model
+    const user = await User.findByEmail(email);
 
     if (!user) {
       return res
@@ -61,12 +61,13 @@ exports.login = async (req, res, next) => {
 
 // Get token from model, create cookie and send response
 const sendTokenResponse = (user, statusCode, res) => {
-  // Create token
+  // Create token using the user's method
   const token = user.getSignedJwtToken();
 
   const options = {
     expires: new Date(
-      Date.now() + parseInt(process.env.JWT_COOKIE_EXPIRE) * 24 * 60 * 60 * 1000
+      Date.now() +
+        parseInt(process.env.JWT_COOKIE_EXPIRE || "30") * 24 * 60 * 60 * 1000
     ),
     httpOnly: true,
   };
